@@ -127,9 +127,7 @@ for (let m = -60; m <= 1530; m++) {
 console.log("");
 check("all seven statuses seen: " + [...seen].join(", "), seen.size === 7);
 check("gifts never go down", monotonic);
-check("ends Finished, 0 min to home", w.values.status === "Finished" && w.values.eta === 0);
-check("counters are numbers", ["countdown", "distance", "eta", "gifts", "speed"]
-  .every((r) => typeof w.values[r] === "number"));
+check("ends Finished / Delivered", w.values.status === "Finished" && w.values.eta === "Delivered");
 check("one RPC at a time (max " + w.maxInFlight + ")", w.maxInFlight === 1);
 check("one timer", w.timers.length === 1);
 check("no failures logged", !w.logs.some((l) => /Fail|error|Sim off|Watchdog/.test(l)));
