@@ -95,7 +95,7 @@ function ownStops() {
   return pts;
 }
 
-// Every second stop of Google's route, with our funny places added.
+// Every stop of Google's route, with our funny places added.
 async function googleStops() {
   const info = await (await fetch(INFO)).json();
   const route = (await (await fetch(info.route[0])).json()).destinations;
@@ -106,7 +106,6 @@ async function googleStops() {
     la: Number(d.location.lat), ln: Number(d.location.lng),
     g: d.presentsDelivered / 1e6,
   }));
-  const last = all.length - 1;
   const nearest = (list, f) => list.reduce((best, p) =>
     (p !== list[0] && p !== list[list.length - 1] && (!best || km(p, f) < km(best, f)) ? p : best), null);
   const places = OWN.slice(1, -1).filter((o) => o[3] === 2).map(([name, la, ln]) => ({ name, la, ln }));
@@ -115,7 +114,7 @@ async function googleStops() {
     const near = nearest(all, f);
     if (km(near, f) < 30) f.same = near;
   }
-  const pts = all.filter((p, i) => i === 0 || i === last || i % 2 === 0 || places.some((f) => f.same === p));
+  const pts = all.slice();
   pts[0].name = "North Pole";
   pts[pts.length - 1].name = "North Pole";
   // otherwise the place goes just before or after his closest pass
@@ -133,17 +132,25 @@ async function googleStops() {
   return pts;
 }
 
-const pad = (n, w) => String(Math.round(n)).padStart(w, "0");
+// n as base-90 digits: codes 35 to 125, skipping "\" (see digit() in the Sim)
+function enc(n, width) {
+  let v = Math.round(n), out = "";
+  for (let k = 0; k < width; k++) {
+    const d = v % 90;
+    out = String.fromCharCode(d + 35 >= 92 ? d + 36 : d + 35) + out;
+    v = Math.floor(v / 90);
+  }
+  if (v) throw new Error("value too big: " + n);
+  return out;
+}
 
 async function main() {
   const google = process.argv[2] === "google";
   const pts = google ? await googleStops() : ownStops();
 
-  // 18 digits a stop: minute, lat+90, lng+180 (hundredths), gifts in millions.
-  // Each is offset so it never starts with 0: the Pill reads "0737" as octal.
+  // 10 characters a stop: minute, lat+90, lng+180 (hundredths), gifts in millions
   const table = pts.map((p) =>
-    pad(p.t + 1000, 4) + pad((p.la + 90) * 100 + 10000, 5) +
-    pad((p.ln + 180) * 100 + 10000, 5) + pad(p.g + 1000, 4)).join("");
+    enc(p.t, 2) + enc((p.la + 90) * 100, 3) + enc((p.ln + 180) * 100, 3) + enc(p.g, 2)).join("");
   const names = "|" + pts.map((p, i) => (p.name ? i + "=" + p.name + "|" : "")).join("");
 
   const src = fs.readFileSync(SIM, "utf8");
@@ -151,8 +158,8 @@ async function main() {
   if (!block.test(src)) throw new Error("route markers not found");
   const out = google ? PRIVATE : SIM;
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, src.replace(block,
-    "// <route>\nlet ROUTE = \"" + table + "\";\nlet NAMES = \"" + names + "\";\n// </route>"));
+  const route = "// <route>\nlet ROUTE = \"" + table + "\";\nlet NAMES = \"" + names + "\";\n// </route>";
+  fs.writeFileSync(out, src.replace(block, () => route));
   console.log(pts.length, "stops,", table.length + names.length, "bytes ->", path.relative(process.cwd(), out));
 }
 

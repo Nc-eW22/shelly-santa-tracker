@@ -32,6 +32,8 @@ function makeWorld(opts) {
     "Math.cos = (x) => x < 0 ? NaN : c(x);", sim);
   // and Number("0737") is octal there
   vm.runInContext("const N = Number; Number = (s) => /^0[0-7]+$/.test(s) ? parseInt(s, 8) : N(s);", sim);
+  // and charCodeAt returns 0
+  vm.runInContext("String.prototype.charCodeAt = () => 0;", sim);
   vm.runInContext(read("santa_sim.js"), sim);
   w.sim = sim;
 
