@@ -1,9 +1,9 @@
 /* @meta {"vc":{
-"countdown":{"type":"text","config":{"name":"Countdown"}},
+"countdown":{"type":"number","config":{"name":"Countdown"}},
 "status":{"type":"enum","config":{"name":"Status","options":["Grounded","Airborne","Delivering","Refuelling","Nearby","Here!","Finished"],"default_value":"Grounded"}},
 "place":{"type":"text","config":{"name":"Santa is at"}},
 "distance":{"type":"number","config":{"name":"Distance"}},
-"eta":{"type":"text","config":{"name":"Reaches you in"}},
+"eta":{"type":"number","config":{"name":"Reaches you in"}},
 "gifts":{"type":"number","config":{"name":"Gifts"}},
 "speed":{"type":"number","config":{"name":"Speed"}},
 "thought":{"type":"text","config":{"name":"Santa's thought"}},
@@ -79,11 +79,6 @@ function show(role, value) {
 
 function pad(n) {
   return n < 10 ? "0" + n : "" + n;
-}
-
-function hhmm(ms) {
-  let m = Math.floor(ms / 60000);
-  return pad(Math.floor(m / 60)) + ":" + pad(m % 60);
 }
 
 function clock(ms) {
@@ -296,7 +291,8 @@ function stepGeo() {
 // ---- 2. Sim ----
 function localLines() {
   let t = santaNow() - takeoff;
-  show("countdown", t < 0 ? "T-" + hhmm(-t) : "T+" + hhmm(t));
+  // minutes: negative before take-off (T-), positive after (T+)
+  show("countdown", t < 0 ? -Math.floor(-t / 60000) : Math.floor(t / 60000));
 }
 
 function simOff(why) {
@@ -321,8 +317,8 @@ function onEval(res, err, msg, id) {
       show("distance", r.d);
       show("gifts", r.g);
       show("speed", r.v);
-      if (r.e < 0 || r.s === "Finished") show("eta", "Delivered");
-      else show("eta", "T-" + hhmm(r.e) + " " + clock(santaNow() + r.e));
+      // 0 once he has been
+      show("eta", r.e > 0 && r.s !== "Finished" ? Math.ceil(r.e / 60000) : 0);
     }
   } catch (e) {
     simOff(e.message);
@@ -437,6 +433,11 @@ function decorate(role, handle) {
   if (CONFIG.ICONS) ui.icon = CONFIG.ICON_URL + role + ".png";
   let cfg = {meta: {ui: ui}};
   if (role !== "group") ui.view = "label";
+  if (role === "countdown" || role === "eta") {
+    ui.unit = "min";
+    cfg.min = -1000000;
+    cfg.max = 1000000;
+  }
   if (role === "distance") ui.unit = "km";
   if (role === "speed") ui.unit = "km/h";
   if (role === "gifts") ui.unit = "🎁";

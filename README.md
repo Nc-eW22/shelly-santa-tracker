@@ -53,11 +53,11 @@ The Sim wraps or replaces all of these.
 
 | Component | Shows |
 |---|---|
-| Countdown | `T-77:02` before take-off, `T+00:07` after |
+| Countdown | Minutes to take-off as a negative number (`-4622`), then minutes since (`7`) |
 | Status | Grounded, Airborne, Delivering, Refuelling, Nearby, Here!, Finished |
 | Santa is at | `Tokyo JP ☀️ 7°`, `✈️ Japan ☁️ 4°`, `Over Atlantic ☁️ 22°` |
 | Distance | km from home |
-| Reaches you in | `T-05:12 23:40`, then `Delivered` |
+| Reaches you in | Minutes until Santa reaches you, then `0` |
 | Gifts | Gifts delivered so far |
 | Speed | km/h |
 | Santa's thought | A Christmas joke |
