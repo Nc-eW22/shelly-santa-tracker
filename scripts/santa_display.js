@@ -20,8 +20,8 @@
 let CONFIG = {
   ICONS: true,             // false = no icons
   ICON_URL: "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-",
-  HOME_LAT: 35.8989,       // used if the API gives no location
-  HOME_LNG: 14.5146,
+  HOME_LAT: 51.5074,       // London: only if no other location is found
+  HOME_LNG: -0.1278,
   TEST_MODE: true,         // false on 24 Dec
   TEST_SPEED: 1,           // TEST_MODE only: 60 = whole flight in 25 min
   CYCLE_MS: 60000,         // screen refresh and live API poll
@@ -365,6 +365,22 @@ function stepSim() {
 }
 
 // ---- 1. anchor clock and home ----
+// The device's own location setting beats the API's guess from your internet
+// connection, which can be a town or a country out.
+function deviceHome() {
+  try {
+    let l = Shelly.getComponentConfig("sys").location;
+    if (l && typeof l.lat === "number" && typeof l.lon === "number") {
+      homeLat = l.lat;
+      homeLng = l.lon;
+      return true;
+    }
+  } catch (e) {
+    console.log("No device location:", e.message);
+  }
+  return false;
+}
+
 function onInfo(res, err, msg, id) {
   if (id !== cycle) return;
   try {
@@ -379,7 +395,7 @@ function onInfo(res, err, msg, id) {
       offset = j.now - Date.now();
       takeoff = j.takeoff;
       if (j.duration) duration = j.duration;
-      if (j.location) {
+      if (!deviceHome() && j.location) {
         let p = j.location.split(",");
         let la = Number(p[0]);
         let ln = Number(p[1]);
@@ -475,6 +491,7 @@ function init() {
   if (group) decorate("group", group);
   fallbackJoke();
   show("source", "Starting");
+  deviceHome();
   Timer.set(5000, true, tick);
   tick();
   console.log("Santa Display started, test mode", CONFIG.TEST_MODE);

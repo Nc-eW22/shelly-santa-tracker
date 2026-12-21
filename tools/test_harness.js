@@ -39,7 +39,7 @@ function makeWorld(opts) {
     if (w.mode === "portal") return { code: 200, body: "<html>Please log in</html>" };
     let body;
     if (url.indexOf("santa-api") > 0) {
-      body = { status: "OK", now: w.now, takeoff: TAKEOFF, duration: DURATION, location: "35.8989,14.5146" };
+      body = { status: "OK", now: w.now, takeoff: TAKEOFF, duration: DURATION, location: "48.8566,2.3522" };
     } else if (url.indexOf("bigdatacloud") > 0) {
       const ocean = url.indexOf("longitude=-4") > 0 || url.indexOf("longitude=-3") > 0;
       // at the pole the real API lists a time zone before the ocean
@@ -82,7 +82,7 @@ function makeWorld(opts) {
   const display = vm.createContext({
     Date: FakeDate,
     console: { log: (...a) => w.logs.push(a.join(" ")) },
-    Shelly: { call },
+    Shelly: { call, getComponentConfig: () => ({ location: opts.home || { lat: null, lon: null } }) },
     Timer: { set: (ms, repeat, fn) => w.timers.push({ ms, fn }) },
     Script: { getVcHandle: (role) => ({
       setValue: (v) => { w.values[role] = v; },
@@ -107,6 +107,7 @@ function makeWorld(opts) {
   if (opts.speed) src = src.replace("TEST_SPEED: 1,", "TEST_SPEED: " + opts.speed + ",");
   vm.runInContext(src, display);
   w.drain();
+  w.home = () => vm.runInContext("homeLat + ',' + homeLng", display);
   return w;
 }
 
@@ -159,7 +160,7 @@ check("no per-value images on the enum", !w.configs.status.meta.ui.images);
 check("no component meta of 512 bytes or more", w.tooBig.length === 0);
 
 // ---- 2. Sim is deterministic ----
-const code = "santaState(" + (TAKEOFF + 7 * 3600000) + "," + TAKEOFF + "," + DURATION + ",35.9,14.5)";
+const code = "santaState(" + (TAKEOFF + 7 * 3600000) + "," + TAKEOFF + "," + DURATION + ",51.5,-0.1)";
 const other = makeWorld({ start: TAKEOFF });
 check("same time, same place", vm.runInContext(code, w.sim) === vm.runInContext(code, other.sim));
 
@@ -196,5 +197,15 @@ const fast = makeWorld({ start: TAKEOFF - 3 * 86400000, speed: 60 });
 check("speed 60: starts Grounded", fast.values.status === "Grounded");
 fast.run(27 * MIN);
 check("speed 60: Finished after 27 min", fast.values.status === "Finished");
+
+// ---- 5. where is home ----
+const set = makeWorld({ start: TAKEOFF, home: { lat: -33.9, lon: 18.4 } });
+set.run(2 * MIN);
+check("home: device setting wins (" + set.home() + ")", set.home() === "-33.9,18.4");
+const api = makeWorld({ start: TAKEOFF });
+api.run(2 * MIN);
+check("home: else the API (" + api.home() + ")", api.home() === "48.8566,2.3522");
+const none = makeWorld({ start: TAKEOFF });
+check("home: London before any reply", /51.5074,-0.1278|48.8566/.test(none.home()));
 
 process.exit(failed ? 1 : 0);

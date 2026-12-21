@@ -25,7 +25,7 @@ At the top of `santa_display.js`:
 | Key | Default | Meaning |
 |---|---|---|
 | `ICONS` | `true` | Component icons |
-| `HOME_LAT`, `HOME_LNG` | Valletta | Used only if the Santa API gives no location |
+| `HOME_LAT`, `HOME_LNG` | London | Used only if neither the device nor the Santa API gives a location |
 | `TEST_MODE` | `true` | **Set to `false` on 24 December** |
 | `TEST_SPEED` | `1` | Time compression, test mode only |
 | `CYCLE_MS` | 60 s | Screen refresh and API poll |
@@ -82,6 +82,9 @@ The stops live in a compact table inside `santa_sim.js`. The shipped table is ba
 - `node tools/build_route.js google` builds a fresh copy in `private/` (git-ignored).
 - `node tools/build_route.js` replaces the table in `santa_sim.js` with our own route, which uses no Google data.
 
+## Your stop
+Santa counts down to the route stop nearest you. The location comes from the device's own setting (**Settings > Location**), so check it is right. The arrival time shows in the device's timezone.
+
 ## Develop
 ```
 node tools/test_harness.js
@@ -89,7 +92,7 @@ node tools/test_harness.js
 Plays a full flight and checks offline, captive-portal, hung-call and missing-Sim cases.
 
 ## Data sources and credits
-- [Google Santa Tracker](https://santatracker.google.com/) API: clock, take-off time and your approximate location
+- [Google Santa Tracker](https://santatracker.google.com/) API: clock, take-off time and, if the device has no location set, your approximate location
 - [BigDataCloud](https://www.bigdatacloud.com/) reverse geocoding: place names
 - [Open-Meteo](https://open-meteo.com/): weather
 - [JokeAPI](https://jokeapi.dev/): jokes
