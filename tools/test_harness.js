@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "..", "scripts", f), "u
 
 function makeWorld(opts) {
   const w = {
-    now: opts.start, values: {}, configs: {}, queue: [], timers: [], logs: [],
+    now: opts.start, values: {}, configs: {}, tooBig: [], queue: [], timers: [], logs: [],
     mode: "ok", simRunning: true, inFlight: 0, maxInFlight: 0, errors: [],
   };
   class FakeDate extends Date {
@@ -82,7 +82,11 @@ function makeWorld(opts) {
     Timer: { set: (ms, repeat, fn) => w.timers.push({ ms, fn }) },
     Script: { getVcHandle: (role) => ({
       setValue: (v) => { w.values[role] = v; },
-      setConfig: (c) => { w.configs[role] = c; },
+      // like the Pill: an oversized meta is dropped without an error
+      setConfig: (c) => {
+        if (Buffer.byteLength(JSON.stringify(c.meta)) < 512) w.configs[role] = c;
+        else w.tooBig.push(role);
+      },
     }) },
   });
 
@@ -116,10 +120,11 @@ function check(name, ok) {
 console.log("Columns: " + ROLES.join(" | "));
 const w = makeWorld({ start: TAKEOFF - 60 * MIN, live: true });
 const seen = new Set();
-let lastGifts = -1, monotonic = true;
+let lastGifts = -1, monotonic = true, blankStatus = 0;
 for (let m = -60; m <= 1530; m++) {
   w.run(MIN);
   seen.add(w.values.status);
+  if (!w.configs.status.meta.ui.titles[w.values.status]) blankStatus++;
   if (w.values.gifts < lastGifts) monotonic = false;
   lastGifts = w.values.gifts;
   if (m % 30 === 0) console.log(row(w, String(m).padStart(5) + "m"));
@@ -134,15 +139,14 @@ check("no failures logged", !w.logs.some((l) => /Fail|error|Sim off|Watchdog/.te
 
 const meta = read("santa_display.js").split("*/")[0];
 check("@meta under 1000 bytes (" + Buffer.byteLength(meta) + ")", Buffer.byteLength(meta) < 1000);
-check("icons set on all ten", Object.keys(w.configs).length === 10 &&
-  Object.values(w.configs).every((c) => c.meta.ui.icon.endsWith(".png")));
+check("icons set on all but status", Object.keys(w.configs).length === 10 &&
+  Object.keys(w.configs).every((r) => r === "status" || w.configs[r].meta.ui.icon.endsWith(".png")));
 const km = JSON.parse(vm.runInContext("santaState(0," + TAKEOFF + "," + DURATION + ",51.5074,-0.1278)", w.sim)).d;
 check("North Pole to London is about 4280 km (" + km + ")", Math.abs(km - 4280) < 20);
 
-const sui = w.configs.status.meta.ui;
-const opts7 = ["Grounded", "Airborne", "Delivering", "Refuelling", "Nearby", "Here!", "Finished"];
-check("every status has a title and an image",
-  opts7.every((o) => sui.titles[o] && sui.images[o].endsWith(".png")));
+check("status always has a title", blankStatus === 0);
+check("no image links on the enum", !/http/.test(JSON.stringify(w.configs.status)));
+check("no component meta of 512 bytes or more", w.tooBig.length === 0);
 
 // ---- 2. Sim is deterministic ----
 const code = "santaState(" + (TAKEOFF + 7 * 3600000) + "," + TAKEOFF + "," + DURATION + ",35.9,14.5)";

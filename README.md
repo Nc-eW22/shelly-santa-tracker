@@ -48,11 +48,11 @@ The first starts it, the second goes back to real time. It needs `TEST_MODE: tru
 `TEST_MODE: true` refreshes every 20 s, fetches weather every 60 s and a joke every refresh. With `TEST_SPEED: 1` you see the real countdown. Set `TEST_SPEED: 60` to play the whole flight in about 25 minutes, starting 30 flight-minutes before take-off.
 
 ### Icons
-Each component gets an icon from [icons/](icons/), set by the Display when it starts. Set `ICONS: false` and restart the script to remove them.
+Each component except `Status` gets an icon from [icons/](icons/), set by the Display when it starts. Set `ICONS: false` and restart the script to remove them.
 
 ## Pill quirks worth knowing
 Found on a Pill with firmware 2.2.0:
-- An enum in label view shows nothing unless each value has a title and an image (`meta.ui.titles` and `meta.ui.images`).
+- A component's `meta` must be under 512 bytes, and `setConfig` from a script fails silently. Seven image links do not fit, so `Status` has emoji titles, no images, and uses the dropdown view.
 - `@meta` is cut off after about 1 KB, silently: later components are never created. So `@meta` holds only names and types.
 - `Math.sin` and `Math.cos` return badly wrong values for negative angles.
 - There is no `Math.atan2`, and `Math.atan` and `Math.asin` are inaccurate near 1.
