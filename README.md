@@ -52,6 +52,7 @@ Each component gets an icon from [icons/](icons/), set by the Display when it st
 
 ## Pill quirks worth knowing
 Found on a Pill with firmware 2.2.0:
+- An enum in label view shows nothing unless each value has a title and an image (`meta.ui.titles` and `meta.ui.images`).
 - `@meta` is cut off after about 1 KB, silently: later components are never created. So `@meta` holds only names and types.
 - `Math.sin` and `Math.cos` return badly wrong values for negative angles.
 - There is no `Math.atan2`, and `Math.atan` and `Math.asin` are inaccurate near 1.

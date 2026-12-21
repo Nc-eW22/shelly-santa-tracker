@@ -139,6 +139,11 @@ check("icons set on all ten", Object.keys(w.configs).length === 10 &&
 const km = JSON.parse(vm.runInContext("santaState(0," + TAKEOFF + "," + DURATION + ",51.5074,-0.1278)", w.sim)).d;
 check("North Pole to London is about 4280 km (" + km + ")", Math.abs(km - 4280) < 20);
 
+const sui = w.configs.status.meta.ui;
+const opts7 = ["Grounded", "Airborne", "Delivering", "Refuelling", "Nearby", "Here!", "Finished"];
+check("every status has a title and an image",
+  opts7.every((o) => sui.titles[o] && sui.images[o].endsWith(".png")));
+
 // ---- 2. Sim is deterministic ----
 const code = "santaState(" + (TAKEOFF + 7 * 3600000) + "," + TAKEOFF + "," + DURATION + ",35.9,14.5)";
 const other = makeWorld({ start: TAKEOFF });

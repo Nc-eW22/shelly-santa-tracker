@@ -431,12 +431,35 @@ function tick() {
   }
 }
 
+// Status value: [title, icon]. Without both, the label view is blank.
+let STATUS_UI = {
+  "Grounded": ["⏳ Grounded", "status"],
+  "Airborne": ["🛷 Airborne", "speed"],
+  "Delivering": ["🎁 Delivering", "gifts"],
+  "Refuelling": ["🥕 Refuelling", "status"],
+  "Nearby": ["👀 Nearby", "eta"],
+  "Here!": ["🎅 Here!", "group"],
+  "Finished": ["✅ Finished", "countdown"]
+};
+
+function statusUi(ui) {
+  let names = Object.keys(STATUS_UI);
+  ui.titles = {};
+  if (CONFIG.ICONS) ui.images = {};
+  for (let i = 0; i < names.length; i++) {
+    let s = STATUS_UI[names[i]];
+    ui.titles[names[i]] = s[0];
+    if (CONFIG.ICONS) ui.images[names[i]] = CONFIG.ICON_URL + s[1] + ".png";
+  }
+}
+
 // Icons and units are set here because they do not fit in @meta.
 function decorate(role, handle) {
   let ui = {};
   if (CONFIG.ICONS) ui.icon = CONFIG.ICON_URL + role + ".png";
   let cfg = {meta: {ui: ui}};
   if (role !== "group") ui.view = "label";
+  if (role === "status") statusUi(ui);
   if (role === "distance") ui.unit = "km";
   if (role === "speed") ui.unit = "km/h";
   if (role === "gifts") ui.unit = "🎁";
