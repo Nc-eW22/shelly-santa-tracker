@@ -1,5 +1,8 @@
 # Shelly Santa Tracker
 
+![Illustration of Santa's control room](docs/santa-control-room.jpg)
+*Illustration*
+
 A Christmas Eve tracker that runs on a Shelly Pill. Two Shelly scripts show where Santa is, how far away, when they reach you, the weather where they are and a joke, as nine virtual components in the Shelly app and web UI. **Santa's position is simulated**: it is computed on the device and is not Google's live route.
 
 Status: demo. Tested on a PC with a mocked Shelly; not yet run on a Pill.
