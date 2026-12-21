@@ -431,8 +431,7 @@ function tick() {
   }
 }
 
-// Status has titles only. Image links on an enum break it (512 byte limit),
-// and label view without them is blank, so it uses the dropdown view.
+// Status has emoji titles only: image links on an enum break it (512 bytes).
 let STATUS_TITLES = {
   "Grounded": "⏳ Grounded",
   "Airborne": "🛷 Airborne",
@@ -449,10 +448,7 @@ function decorate(role, handle) {
   if (CONFIG.ICONS && role !== "status") ui.icon = CONFIG.ICON_URL + role + ".png";
   let cfg = {meta: {ui: ui}};
   if (role !== "group") ui.view = "label";
-  if (role === "status") {
-    ui.view = "dropdown";
-    ui.titles = STATUS_TITLES;
-  }
+  if (role === "status") ui.titles = STATUS_TITLES;
   if (role === "distance") ui.unit = "km";
   if (role === "speed") ui.unit = "km/h";
   if (role === "gifts") ui.unit = "🎁";

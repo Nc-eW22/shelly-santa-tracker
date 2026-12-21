@@ -52,7 +52,7 @@ Each component except `Status` gets an icon from [icons/](icons/), set by the Di
 
 ## Pill quirks worth knowing
 Found on a Pill with firmware 2.2.0:
-- A component's `meta` must be under 512 bytes, and `setConfig` from a script fails silently. Seven image links do not fit, so `Status` has emoji titles, no images, and uses the dropdown view.
+- A component's `meta` must be under 512 bytes, and `setConfig` from a script fails silently. Seven image links do not fit, so `Status` has emoji titles and no images.
 - `@meta` is cut off after about 1 KB, silently: later components are never created. So `@meta` holds only names and types.
 - `Math.sin` and `Math.cos` return badly wrong values for negative angles.
 - There is no `Math.atan2`, and `Math.atan` and `Math.asin` are inaccurate near 1.
