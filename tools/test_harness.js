@@ -15,7 +15,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "..", "scripts", f), "u
 function makeWorld(opts) {
   const w = {
     now: opts.start, values: {}, configs: {}, queue: [], timers: [], logs: [],
-    outs: {}, mode: "ok", simRunning: true, inFlight: 0, maxInFlight: 0, errors: [],
+    mode: "ok", simRunning: true, inFlight: 0, maxInFlight: 0, errors: [],
   };
   class FakeDate extends Date {
     constructor(...a) { if (a.length) super(...a); else super(w.now); }
@@ -62,10 +62,7 @@ function makeWorld(opts) {
     w.inFlight++;
     w.maxInFlight = Math.max(w.maxInFlight, w.inFlight);
     let res = null, err = 0, msg = "";
-    if (method === "Switch.Set") {
-      w.outs[params.id] = params.on;
-      res = {};
-    } else if (method === "Script.List") {
+    if (method === "Script.List") {
       res = { scripts: [{ id: 1, name: "santa_sim", running: w.simRunning }] };
     } else if (method === "Script.Eval") {
       if (w.simRunning) res = { result: String(vm.runInContext(params.code, sim)) };
@@ -119,14 +116,10 @@ function check(name, ok) {
 console.log("Columns: " + ROLES.join(" | "));
 const w = makeWorld({ start: TAKEOFF - 60 * MIN, live: true });
 const seen = new Set();
-let lastGifts = -1, monotonic = true, badOutputs = 0;
+let lastGifts = -1, monotonic = true;
 for (let m = -60; m <= 1530; m++) {
   w.run(MIN);
   seen.add(w.values.status);
-  const st = w.values.status;
-  if (w.outs[200] !== (st !== "Grounded" && st !== "Finished") ||
-      w.outs[201] !== (st === "Nearby" || st === "Here!") ||
-      w.outs[202] !== (st === "Here!")) badOutputs++;
   if (w.values.gifts < lastGifts) monotonic = false;
   lastGifts = w.values.gifts;
   if (m % 30 === 0) console.log(row(w, String(m).padStart(5) + "m"));
@@ -135,8 +128,7 @@ console.log("");
 check("all seven statuses seen: " + [...seen].join(", "), seen.size === 7);
 check("gifts never go down", monotonic);
 check("ends Finished / Delivered", w.values.status === "Finished" && w.values.eta === "Delivered");
-check("outputs follow the status", badOutputs === 0);
-check("at most 5 RPCs at once (max " + w.maxInFlight + ")", w.maxInFlight <= 5);
+check("one RPC at a time (max " + w.maxInFlight + ")", w.maxInFlight === 1);
 check("one timer", w.timers.length === 1);
 check("no failures logged", !w.logs.some((l) => /Fail|error|Sim off|Watchdog/.test(l)));
 

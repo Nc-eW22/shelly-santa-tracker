@@ -25,7 +25,6 @@ At the top of `santa_display.js`:
 | Key | Default | Meaning |
 |---|---|---|
 | `ICONS` | `true` | Component icons |
-| `OUTPUTS` | `true` | Drive the Pill pins (below) |
 | `HOME_LAT`, `HOME_LNG` | Valletta | Used only if the Santa API gives no location |
 | `TEST_MODE` | `true` | **Set to `false` on 24 December** |
 | `TEST_SPEED` | `1` | Time compression, test mode only |
@@ -58,17 +57,6 @@ Found on a Pill with firmware 2.2.0:
 - There is no `Math.atan2`, and `Math.atan` and `Math.asin` are inaccurate near 1.
 
 The Sim wraps or replaces all of these.
-
-## Outputs (optional)
-The Display can switch the Pill's three pins. In the web UI, set the peripheral mode to **digital I/O** and all three pins to **digital out**, which creates `switch:200` to `202`.
-
-| Output | On when |
-|---|---|
-| `switch:200` | Santa is in flight |
-| `switch:201` | Nearby or Here! |
-| `switch:202` | Here! |
-
-Set `OUTPUTS: false` if those switches do something else. Stopping the script leaves them as they are.
 
 ## The nine lines
 
