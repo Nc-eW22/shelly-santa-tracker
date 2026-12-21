@@ -19,6 +19,10 @@
 
 let CONFIG = {
   ICONS: true,             // false = no icons
+  OUTPUTS: true,           // drive the Pill pins (see README)
+  OUT_FLIGHT: 200,         // on from take-off to finish
+  OUT_NEARBY: 201,         // on when Nearby or Here!
+  OUT_HERE: 202,           // on when Here!
   ICON_URL: "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-",
   HOME_LAT: 35.8989,       // used if the API gives no location
   HOME_LNG: 14.5146,
@@ -50,6 +54,7 @@ let JOKES = [
 let VC = {};
 let ROLES = ["countdown", "status", "place", "distance", "eta", "gifts", "speed", "thought", "source"];
 let last = {};                 // what each line shows now
+let outs = {};                 // what each output was last set to
 let takeoff = 1798106437000;   // replaced at the first sync
 let duration = 90000000;
 let offset = 0;                // API clock minus device clock
@@ -293,6 +298,25 @@ function stepGeo() {
   get("geo", CONFIG.GEO_URL + "&latitude=" + sim.la + "&longitude=" + sim.ln, onGeo);
 }
 
+// ---- outputs ----
+function onSwitch(res, err, msg, id) {
+  if (err === 0) return;
+  outs[id] = undefined;        // try again next cycle
+  console.log("Output", id, "failed:", msg);
+}
+
+function setOut(id, on) {
+  if (!CONFIG.OUTPUTS || outs[id] === on) return;
+  outs[id] = on;
+  Shelly.call("Switch.Set", {id: id, on: on}, onSwitch, id);
+}
+
+function outputs(status) {
+  setOut(CONFIG.OUT_FLIGHT, status !== "" && status !== "Grounded" && status !== "Finished");
+  setOut(CONFIG.OUT_NEARBY, status === "Nearby" || status === "Here!");
+  setOut(CONFIG.OUT_HERE, status === "Here!");
+}
+
 // ---- 2. Sim ----
 function localLines() {
   let t = santaNow() - takeoff;
@@ -304,6 +328,7 @@ function simOff(why) {
   simId = -1;
   console.log("Sim off:", why);
   show("place", "Sim off");
+  outputs("");
 }
 
 function onEval(res, err, msg, id) {
@@ -318,6 +343,7 @@ function onEval(res, err, msg, id) {
       r.key = r.i + (r.f ? "m" : "s");
       sim = r;
       show("status", r.s);
+      outputs(r.s);
       show("distance", r.d);
       show("gifts", r.g);
       show("speed", r.v);

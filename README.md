@@ -25,6 +25,7 @@ At the top of `santa_display.js`:
 | Key | Default | Meaning |
 |---|---|---|
 | `ICONS` | `true` | Component icons |
+| `OUTPUTS` | `true` | Drive the Pill pins (below) |
 | `HOME_LAT`, `HOME_LNG` | Valletta | Used only if the Santa API gives no location |
 | `TEST_MODE` | `true` | **Set to `false` on 24 December** |
 | `TEST_SPEED` | `1` | Time compression, test mode only |
@@ -36,6 +37,15 @@ At the top of `santa_display.js`:
 `santa_sim.js` has its own `CONFIG` (number of stops, gifts, "Nearby" distance in time).
 
 ### Test mode
+To start a demo without editing the script, open this in a browser (`ID` is the Display script's id):
+
+```
+http://<pill-ip>/rpc/Script.Eval?id=ID&code=%22CONFIG.TEST_SPEED=60;startMs=Date.now()%22
+http://<pill-ip>/rpc/Script.Eval?id=ID&code=%22CONFIG.TEST_SPEED=1%22
+```
+
+The first starts it, the second goes back to real time. It needs `TEST_MODE: true`.
+
 `TEST_MODE: true` refreshes every 20 s, fetches weather every 60 s and a joke every refresh. With `TEST_SPEED: 1` you see the real countdown. Set `TEST_SPEED: 60` to play the whole flight in about 25 minutes, starting 30 flight-minutes before take-off.
 
 ### Icons
@@ -48,6 +58,17 @@ Found on a Pill with firmware 2.2.0:
 - There is no `Math.atan2`, and `Math.atan` and `Math.asin` are inaccurate near 1.
 
 The Sim wraps or replaces all of these.
+
+## Outputs (optional)
+The Display can switch the Pill's three pins. In the web UI, set the peripheral mode to **digital I/O** and all three pins to **digital out**, which creates `switch:200` to `202`.
+
+| Output | On when |
+|---|---|
+| `switch:200` | Santa is in flight |
+| `switch:201` | Nearby or Here! |
+| `switch:202` | Here! |
+
+Set `OUTPUTS: false` if those switches do something else. Stopping the script leaves them as they are.
 
 ## The nine lines
 
