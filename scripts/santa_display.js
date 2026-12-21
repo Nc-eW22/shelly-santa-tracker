@@ -1,25 +1,25 @@
-/* @meta {
-  "vc": {
-    "countdown": {"type": "text", "config": {"name": "Countdown", "persisted": false, "meta": {"ui": {"view": "label", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-countdown.png"}}}},
-    "status": {"type": "enum", "config": {"name": "Status", "persisted": false, "options": ["Grounded", "Airborne", "Delivering", "Refuelling", "Nearby", "Here!", "Finished"], "default_value": "Grounded", "meta": {"ui": {"view": "label", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-status.png"}}}},
-    "place": {"type": "text", "config": {"name": "Santa is at", "persisted": false, "meta": {"ui": {"view": "label", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-place.png"}}}},
-    "distance": {"type": "number", "config": {"name": "Distance", "persisted": false, "min": 0, "max": 100000000000, "meta": {"ui": {"view": "label", "unit": "km", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-distance.png"}}}},
-    "eta": {"type": "text", "config": {"name": "Reaches you in", "persisted": false, "meta": {"ui": {"view": "label", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-eta.png"}}}},
-    "gifts": {"type": "number", "config": {"name": "Gifts", "persisted": false, "min": 0, "max": 100000000000, "meta": {"ui": {"view": "label", "unit": "🎁", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-gifts.png"}}}},
-    "speed": {"type": "number", "config": {"name": "Speed", "persisted": false, "min": 0, "max": 100000000000, "meta": {"ui": {"view": "label", "unit": "km/h", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-speed.png"}}}},
-    "thought": {"type": "text", "config": {"name": "Santa's thought", "persisted": false, "meta": {"ui": {"view": "label", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-thought.png"}}}},
-    "source": {"type": "text", "config": {"name": "Data", "persisted": false, "meta": {"ui": {"view": "label", "icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-source.png"}}}},
-    "group": {"type": "group", "config": {"name": "Santa Tracker", "meta": {"ui": {"icon": "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-group.png"}}}, "members": ["@countdown", "@status", "@place", "@distance", "@eta", "@gifts", "@speed", "@thought", "@source"]}
-  }
-} */
+/* @meta {"vc":{
+"countdown":{"type":"text","config":{"name":"Countdown"}},
+"status":{"type":"enum","config":{"name":"Status","options":["Grounded","Airborne","Delivering","Refuelling","Nearby","Here!","Finished"],"default_value":"Grounded"}},
+"place":{"type":"text","config":{"name":"Santa is at"}},
+"distance":{"type":"number","config":{"name":"Distance"}},
+"eta":{"type":"text","config":{"name":"Reaches you in"}},
+"gifts":{"type":"number","config":{"name":"Gifts"}},
+"speed":{"type":"number","config":{"name":"Speed"}},
+"thought":{"type":"text","config":{"name":"Santa's thought"}},
+"source":{"type":"text","config":{"name":"Data"}},
+"group":{"type":"group","config":{"name":"Santa Tracker"},"members":["@countdown","@status","@place","@distance","@eta","@gifts","@speed","@thought","@source"]}
+}} */
 
 // ⚡ SPARK_LABS — Santa Tracker · Display v1.0.0
 // Status: DEMO · Project: My Smart Home
 // Device: Shelly Pill (Gen3, FW 2.2.0+) · Controls: 10 virtual components
 // Source: github.com/Nc-eW22/shelly-santa-tracker · Session: 2026-12-21
-// No icons? Replace the @meta block at the top with the one at the bottom.
+// Keep @meta under 1 KB: the Pill silently drops the rest.
 
 let CONFIG = {
+  ICONS: true,             // false = no icons
+  ICON_URL: "https://raw.githubusercontent.com/Nc-eW22/shelly-santa-tracker/main/icons/santa-",
   HOME_LAT: 35.8989,       // used if the API gives no location
   HOME_LNG: 14.5146,
   TEST_MODE: true,         // false on 24 Dec
@@ -431,11 +431,34 @@ function tick() {
   }
 }
 
+// Icons and units are set here because they do not fit in @meta.
+function decorate(role, handle) {
+  let ui = {};
+  if (CONFIG.ICONS) ui.icon = CONFIG.ICON_URL + role + ".png";
+  let cfg = {meta: {ui: ui}};
+  if (role !== "group") ui.view = "label";
+  if (role === "distance") ui.unit = "km";
+  if (role === "speed") ui.unit = "km/h";
+  if (role === "gifts") ui.unit = "🎁";
+  if (role === "distance" || role === "speed" || role === "gifts") {
+    cfg.min = 0;
+    cfg.max = 100000000000;
+  }
+  try {
+    handle.setConfig(cfg);
+  } catch (e) {
+    console.log("Config failed:", role, e.message);
+  }
+}
+
 function init() {
   for (let i = 0; i < ROLES.length; i++) {
     VC[ROLES[i]] = Script.getVcHandle(ROLES[i]);
-    if (!VC[ROLES[i]]) console.log("Missing component:", ROLES[i]);
+    if (VC[ROLES[i]]) decorate(ROLES[i], VC[ROLES[i]]);
+    else console.log("Missing component:", ROLES[i]);
   }
+  let group = Script.getVcHandle("group");
+  if (group) decorate("group", group);
   fallbackJoke();
   show("source", "Starting");
   Timer.set(5000, true, tick);
@@ -444,22 +467,3 @@ function init() {
 }
 
 init();
-
-/* ICONS OFF: copy the lines below over the top block, and put
-   a slash-star before @meta and a star-slash after the last brace.
-
-@meta {
-  "vc": {
-    "countdown": {"type": "text", "config": {"name": "Countdown", "persisted": false, "meta": {"ui": {"view": "label"}}}},
-    "status": {"type": "enum", "config": {"name": "Status", "persisted": false, "options": ["Grounded", "Airborne", "Delivering", "Refuelling", "Nearby", "Here!", "Finished"], "default_value": "Grounded", "meta": {"ui": {"view": "label"}}}},
-    "place": {"type": "text", "config": {"name": "Santa is at", "persisted": false, "meta": {"ui": {"view": "label"}}}},
-    "distance": {"type": "number", "config": {"name": "Distance", "persisted": false, "min": 0, "max": 100000000000, "meta": {"ui": {"view": "label", "unit": "km"}}}},
-    "eta": {"type": "text", "config": {"name": "Reaches you in", "persisted": false, "meta": {"ui": {"view": "label"}}}},
-    "gifts": {"type": "number", "config": {"name": "Gifts", "persisted": false, "min": 0, "max": 100000000000, "meta": {"ui": {"view": "label", "unit": "🎁"}}}},
-    "speed": {"type": "number", "config": {"name": "Speed", "persisted": false, "min": 0, "max": 100000000000, "meta": {"ui": {"view": "label", "unit": "km/h"}}}},
-    "thought": {"type": "text", "config": {"name": "Santa's thought", "persisted": false, "meta": {"ui": {"view": "label"}}}},
-    "source": {"type": "text", "config": {"name": "Data", "persisted": false, "meta": {"ui": {"view": "label"}}}},
-    "group": {"type": "group", "config": {"name": "Santa Tracker"}, "members": ["@countdown", "@status", "@place", "@distance", "@eta", "@gifts", "@speed", "@thought", "@source"]}
-  }
-}
-*/

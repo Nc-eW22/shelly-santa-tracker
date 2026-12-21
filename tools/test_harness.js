@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "..", "scripts", f), "u
 
 function makeWorld(opts) {
   const w = {
-    now: opts.start, values: {}, queue: [], timers: [], logs: [],
+    now: opts.start, values: {}, configs: {}, queue: [], timers: [], logs: [],
     mode: "ok", simRunning: true, inFlight: 0, maxInFlight: 0, errors: [],
   };
   class FakeDate extends Date {
@@ -23,6 +23,11 @@ function makeWorld(opts) {
   }
 
   const sim = vm.createContext({ console: { log: () => {} } });
+  // like the Pill: no atan2, bad atan/asin near 1, bad sin/cos below zero
+  vm.runInContext("delete Math.atan2; delete Math.asin; const a = Math.atan;" +
+    "Math.atan = (x) => Math.abs(x) > 0.5 ? NaN : a(x);" +
+    "const s = Math.sin, c = Math.cos; Math.sin = (x) => x < 0 ? NaN : s(x);" +
+    "Math.cos = (x) => x < 0 ? NaN : c(x);", sim);
   vm.runInContext(read("santa_sim.js"), sim);
   w.sim = sim;
 
@@ -75,7 +80,10 @@ function makeWorld(opts) {
     console: { log: (...a) => w.logs.push(a.join(" ")) },
     Shelly: { call },
     Timer: { set: (ms, repeat, fn) => w.timers.push({ ms, fn }) },
-    Script: { getVcHandle: (role) => ({ setValue: (v) => { w.values[role] = v; } }) },
+    Script: { getVcHandle: (role) => ({
+      setValue: (v) => { w.values[role] = v; },
+      setConfig: (c) => { w.configs[role] = c; },
+    }) },
   });
 
   w.drain = () => { while (w.queue.length) w.queue.shift()(); };
@@ -123,6 +131,13 @@ check("ends Finished / Delivered", w.values.status === "Finished" && w.values.et
 check("one RPC at a time (max " + w.maxInFlight + ")", w.maxInFlight === 1);
 check("one timer", w.timers.length === 1);
 check("no failures logged", !w.logs.some((l) => /Fail|error|Sim off|Watchdog/.test(l)));
+
+const meta = read("santa_display.js").split("*/")[0];
+check("@meta under 1000 bytes (" + Buffer.byteLength(meta) + ")", Buffer.byteLength(meta) < 1000);
+check("icons set on all ten", Object.keys(w.configs).length === 10 &&
+  Object.values(w.configs).every((c) => c.meta.ui.icon.endsWith(".png")));
+const km = JSON.parse(vm.runInContext("santaState(0," + TAKEOFF + "," + DURATION + ",51.5074,-0.1278)", w.sim)).d;
+check("North Pole to London is about 4280 km (" + km + ")", Math.abs(km - 4280) < 20);
 
 // ---- 2. Sim is deterministic ----
 const code = "santaState(" + (TAKEOFF + 7 * 3600000) + "," + TAKEOFF + "," + DURATION + ",35.9,14.5)";

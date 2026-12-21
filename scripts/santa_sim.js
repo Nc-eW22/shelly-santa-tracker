@@ -83,16 +83,42 @@ let S = [];         // stop index of each anchor
 let homeKey = "";
 let homeStop = 0;
 
+// Pill (FW 2.2.0): Math.sin and Math.cos are badly wrong for negative
+// angles, so only ever give them positive ones.
+function sinx(x) {
+  return x < 0 ? -Math.sin(-x) : Math.sin(x);
+}
+
+function cosx(x) {
+  return Math.cos(Math.abs(x));
+}
+
+// The Pill has no Math.atan2, and its atan/asin are wrong near 1.
+// Halving the angle twice keeps Math.atan in its accurate range.
+function atanx(x) {
+  x = x / (1 + Math.sqrt(1 + x * x));
+  x = x / (1 + Math.sqrt(1 + x * x));
+  return 4 * Math.atan(x);
+}
+
+function atan2x(y, x) {
+  if (x > 0) return atanx(y / x);
+  if (x < 0) return atanx(y / x) + (y < 0 ? -Math.PI : Math.PI);
+  if (y === 0) return 0;
+  return y < 0 ? -Math.PI / 2 : Math.PI / 2;
+}
+
 function distKm(la1, ln1, la2, ln2) {
-  let a = Math.sin((la2 - la1) * RAD / 2);
-  let b = Math.sin((ln2 - ln1) * RAD / 2);
-  let h = a * a + Math.cos(la1 * RAD) * Math.cos(la2 * RAD) * b * b;
-  return 12742 * Math.asin(Math.sqrt(Math.min(1, h)));
+  let a = sinx((la2 - la1) * RAD / 2);
+  let b = sinx((ln2 - ln1) * RAD / 2);
+  let h = a * a + cosx(la1 * RAD) * cosx(la2 * RAD) * b * b;
+  h = Math.min(1, h);
+  return 12742 * atan2x(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
 // Seeded 0..1: no Math.random, so a reboot replays the same flight.
 function rnd(seed) {
-  let x = Math.sin(seed * 12.9898 + 4.1414) * 43758.5453;
+  let x = sinx(seed * 12.9898 + 4.1414) * 43758.5453;
   return x - Math.floor(x);
 }
 
@@ -100,14 +126,14 @@ function rnd(seed) {
 function between(p, q, t) {
   let d = distKm(p[0], p[1], q[0], q[1]) / 6371;
   if (d < 0.000001) return [p[0], p[1]];
-  let a = Math.sin((1 - t) * d) / Math.sin(d);
-  let b = Math.sin(t * d) / Math.sin(d);
-  let c1 = Math.cos(p[0] * RAD);
-  let c2 = Math.cos(q[0] * RAD);
-  let x = a * c1 * Math.cos(p[1] * RAD) + b * c2 * Math.cos(q[1] * RAD);
-  let y = a * c1 * Math.sin(p[1] * RAD) + b * c2 * Math.sin(q[1] * RAD);
-  let z = a * Math.sin(p[0] * RAD) + b * Math.sin(q[0] * RAD);
-  return [Math.atan2(z, Math.sqrt(x * x + y * y)) / RAD, Math.atan2(y, x) / RAD];
+  let a = sinx((1 - t) * d) / sinx(d);
+  let b = sinx(t * d) / sinx(d);
+  let c1 = cosx(p[0] * RAD);
+  let c2 = cosx(q[0] * RAD);
+  let x = a * c1 * cosx(p[1] * RAD) + b * c2 * cosx(q[1] * RAD);
+  let y = a * c1 * sinx(p[1] * RAD) + b * c2 * sinx(q[1] * RAD);
+  let z = a * sinx(p[0] * RAD) + b * sinx(q[0] * RAD);
+  return [atan2x(z, Math.sqrt(x * x + y * y)) / RAD, atan2x(y, x) / RAD];
 }
 
 // Share the in-between stops by leg length, so long legs get more.

@@ -5,7 +5,7 @@
 
 A Christmas Eve tracker that runs on a Shelly Pill. Two Shelly scripts show where Santa is, how far away, when they reach you, the weather where they are and a joke, as nine virtual components in the Shelly app and web UI. **Santa's position is simulated**: it is computed on the device and is not Google's live route.
 
-Status: demo. Tested on a PC with a mocked Shelly; not yet run on a Pill.
+Status: demo. Tested on a PC with a mocked Shelly, and started on a Pill (firmware 2.2.0) before take-off. A full flight has not been watched on the device.
 
 ## Requirements
 - Shelly Pill (Gen3)
@@ -17,13 +17,14 @@ Status: demo. Tested on a PC with a mocked Shelly; not yet run on a Pill.
 1. In the Pill's web UI, create a script named exactly `santa_sim` and paste in [scripts/santa_sim.js](scripts/santa_sim.js).
 2. Create a second script, `santa_display`, and paste in [scripts/santa_display.js](scripts/santa_display.js).
 3. Start `santa_sim` first, then `santa_display`.
-4. Enable **Run on startup** for both.
+4. When you are happy with it, you can enable **Run on startup** for both.
 
 ## Config
 At the top of `santa_display.js`:
 
 | Key | Default | Meaning |
 |---|---|---|
+| `ICONS` | `true` | Component icons |
 | `HOME_LAT`, `HOME_LNG` | Valletta | Used only if the Santa API gives no location |
 | `TEST_MODE` | `true` | **Set to `false` on 24 December** |
 | `TEST_SPEED` | `1` | Time compression, test mode only |
@@ -38,9 +39,15 @@ At the top of `santa_display.js`:
 `TEST_MODE: true` refreshes every 20 s, fetches weather every 60 s and a joke every refresh. With `TEST_SPEED: 1` you see the real countdown. Set `TEST_SPEED: 60` to play the whole flight in about 25 minutes, starting 30 flight-minutes before take-off.
 
 ### Icons
-Each component has an icon set with `meta.ui.icon`, pointing at [icons/](icons/) in this repo. Whether the Shelly UI shows it is **not yet verified**.
+Each component gets an icon from [icons/](icons/), set by the Display when it starts. Set `ICONS: false` and restart the script to remove them.
 
-If the UI misbehaves, replace the `@meta` block at the top of `santa_display.js` with the icon-free one at the bottom of the file (the steps are written there). It is a comment swap because `@meta` is static JSON and cannot read `CONFIG`.
+## Pill quirks worth knowing
+Found on a Pill with firmware 2.2.0:
+- `@meta` is cut off after about 1 KB, silently: later components are never created. So `@meta` holds only names and types.
+- `Math.sin` and `Math.cos` return badly wrong values for negative angles.
+- There is no `Math.atan2`, and `Math.atan` and `Math.asin` are inaccurate near 1.
+
+The Sim wraps or replaces all of these.
 
 ## The nine lines
 
