@@ -284,8 +284,10 @@ function onGeo(res, err, msg, id) {
 }
 
 function stepGeo() {
-  // once per stop, once per leg midpoint
-  if (!sim || sim.f === 1 || geo.key === sim.key || !ready("geo")) {
+  // once per stop, once per leg midpoint. Demo speed skips whole legs between
+  // refreshes, so there it does not wait for the midpoint.
+  let demo = CONFIG.TEST_MODE && CONFIG.TEST_SPEED > 1;
+  if (!sim || (sim.f === 1 && geo.key && !demo) || geo.key === sim.key || !ready("geo")) {
     placeLine();
     stepWeather();
     return;
@@ -431,7 +433,7 @@ function tick() {
   }
 }
 
-// Status has emoji titles only: image links on an enum break it (512 bytes).
+// Status values have emoji titles only: seven image links exceed 512 bytes.
 let STATUS_TITLES = {
   "Grounded": "⏳ Grounded",
   "Airborne": "🛷 Airborne",
@@ -445,7 +447,7 @@ let STATUS_TITLES = {
 // Icons and units are set here because they do not fit in @meta.
 function decorate(role, handle) {
   let ui = {};
-  if (CONFIG.ICONS && role !== "status") ui.icon = CONFIG.ICON_URL + role + ".png";
+  if (CONFIG.ICONS) ui.icon = CONFIG.ICON_URL + role + ".png";
   let cfg = {meta: {ui: ui}};
   if (role !== "group") ui.view = "label";
   if (role === "status") ui.titles = STATUS_TITLES;

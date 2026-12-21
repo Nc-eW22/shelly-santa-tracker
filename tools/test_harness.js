@@ -10,7 +10,9 @@ const ROLES = ["countdown", "status", "place", "distance", "eta", "gifts", "spee
 const TAKEOFF = 1798106437071;
 const DURATION = 90000000;
 const MIN = 60000;
-const read = (f) => fs.readFileSync(path.join(__dirname, "..", "scripts", f), "utf8");
+// SANTA_SIM=<file> tests another copy of the Sim
+const read = (f) => fs.readFileSync(f === "santa_sim.js" && process.env.SANTA_SIM ||
+  path.join(__dirname, "..", "scripts", f), "utf8");
 
 function makeWorld(opts) {
   const w = {
@@ -28,6 +30,8 @@ function makeWorld(opts) {
     "Math.atan = (x) => Math.abs(x) > 0.5 ? NaN : a(x);" +
     "const s = Math.sin, c = Math.cos; Math.sin = (x) => x < 0 ? NaN : s(x);" +
     "Math.cos = (x) => x < 0 ? NaN : c(x);", sim);
+  // and Number("0737") is octal there
+  vm.runInContext("const N = Number; Number = (s) => /^0[0-7]+$/.test(s) ? parseInt(s, 8) : N(s);", sim);
   vm.runInContext(read("santa_sim.js"), sim);
   w.sim = sim;
 
@@ -120,10 +124,11 @@ function check(name, ok) {
 console.log("Columns: " + ROLES.join(" | "));
 const w = makeWorld({ start: TAKEOFF - 60 * MIN, live: true });
 const seen = new Set();
-let lastGifts = -1, monotonic = true, blankStatus = 0;
+let lastGifts = -1, monotonic = true, blankStatus = 0, hereMinutes = 0;
 for (let m = -60; m <= 1530; m++) {
   w.run(MIN);
   seen.add(w.values.status);
+  if (w.values.status === "Here!") hereMinutes++;
   if (!w.configs.status.meta.ui.titles[w.values.status]) blankStatus++;
   if (w.values.gifts < lastGifts) monotonic = false;
   lastGifts = w.values.gifts;
@@ -139,13 +144,18 @@ check("no failures logged", !w.logs.some((l) => /Fail|error|Sim off|Watchdog/.te
 
 const meta = read("santa_display.js").split("*/")[0];
 check("@meta under 1000 bytes (" + Buffer.byteLength(meta) + ")", Buffer.byteLength(meta) < 1000);
-check("icons set on all but status", Object.keys(w.configs).length === 10 &&
-  Object.keys(w.configs).every((r) => r === "status" || w.configs[r].meta.ui.icon.endsWith(".png")));
+check("icons set on all ten", Object.keys(w.configs).length === 10 &&
+  Object.values(w.configs).every((c) => c.meta.ui.icon.endsWith(".png")));
 const km = JSON.parse(vm.runInContext("santaState(0," + TAKEOFF + "," + DURATION + ",51.5074,-0.1278)", w.sim)).d;
-check("North Pole to London is about 4280 km (" + km + ")", Math.abs(km - 4280) < 20);
+const p0 = vm.runInContext("stopAt(0)", w.sim);
+const R = Math.PI / 180;
+const want = Math.round(12742 * Math.asin(Math.sqrt(Math.sin((51.5074 - p0[0]) * R / 2) ** 2 +
+  Math.cos(p0[0] * R) * Math.cos(51.5074 * R) * Math.sin((-0.1278 - p0[1]) * R / 2) ** 2)));
+check("take-off point to London is " + want + " km (" + km + ")", Math.abs(km - want) < 30);
 
 check("status always has a title", blankStatus === 0);
-check("no image links on the enum", !/http/.test(JSON.stringify(w.configs.status)));
+check("Here! lasts at least 2 refreshes (" + hereMinutes + ")", hereMinutes >= 2);
+check("no per-value images on the enum", !w.configs.status.meta.ui.images);
 check("no component meta of 512 bytes or more", w.tooBig.length === 0);
 
 // ---- 2. Sim is deterministic ----

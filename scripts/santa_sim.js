@@ -7,79 +7,20 @@
 // Time comes in as an argument, so the same time always gives the same place.
 
 let CONFIG = {
-  STOPS: 150,            // stops over the whole flight
-  DELIVER_FRACTION: 0.3, // part of each slot spent delivering (about 3 min)
-  JITTER_DEG: 6,         // sideways wander of the in-between stops
-  GIFTS_TOTAL: 7900000000,
-  BIG_WEIGHT: 5,         // gifts at a big city, compared with other stops
-  NEARBY_MS: 1800000     // "Nearby" when this close to home
+  DELIVER_FRACTION: 0.3, // part of each leg spent delivering
+  DELIVER_MAX_MS: 180000,
+  NEARBY_MS: 1800000,    // "Nearby" when this close to home
+  HERE_MS: 180000        // "Here!" lasts at least this long, so it is seen
 };
 
-// [lat, lng, name override or 0, big city]  east to west
-let A = [
-  [90, 0, "North Pole", 0],
-  [1.87, -157.43, "Kiritimati", 0],
-  [-17.71, 178.07, "Fiji", 0],
-  [-37.81, 175.77, "Hobbiton", 0],
-  [-36.85, 174.76, 0, 1],
-  [-33.87, 151.21, 0, 1],
-  [-35.11, 147.37, "Wagga Wagga", 0],
-  [35.68, 139.69, 0, 1],
-  [-12.57, 131.10, "Humpty Doo", 0],
-  [37.57, 126.98, 0, 1],
-  [31.23, 121.47, 0, 1],
-  [14.60, 120.98, 0, 1],
-  [22.32, 114.17, 0, 1],
-  [13.76, 100.50, 0, 1],
-  [28.61, 77.21, 0, 1],
-  [19.08, 72.88, 0, 1],
-  [25.20, 55.27, 0, 1],
-  [37.89, 41.13, "Batman", 0],
-  [55.76, 37.62, 0, 1],
-  [-1.29, 36.82, 0, 1],
-  [30.04, 31.24, 0, 1],
-  [41.01, 28.98, 0, 1],
-  [37.98, 23.73, 0, 0],
-  [66.50, 25.73, "Rovaniemi", 0],
-  [78.22, 15.65, "Longyearbyen", 0],
-  [63.45, 10.92, "Hell", 0],
-  [41.90, 12.50, 0, 1],
-  [35.90, 14.51, "Valletta", 0],
-  [-33.92, 18.42, 0, 1],
-  [6.52, 3.38, 0, 1],
-  [12.37, -1.52, "Ouagadougou", 0],
-  [16.77, -3.01, "Timbuktu", 0],
-  [48.86, 2.35, 0, 1],
-  [51.51, -0.13, 0, 1],
-  [53.22, -4.20, "Llanfair PG", 0],
-  [64.15, -21.94, 0, 0],
-  [64.18, -51.72, "Nuuk", 0],
-  [-22.91, -43.17, 0, 1],
-  [-34.60, -58.38, 0, 1],
-  [-54.80, -68.30, "Ushuaia", 0],
-  [40.71, -74.01, 0, 1],
-  [43.65, -79.38, 0, 1],
-  [28.54, -81.02, "Christmas", 0],
-  [38.12, -86.91, "Santa Claus", 0],
-  [41.88, -87.63, 0, 1],
-  [44.50, -89.80, "Rudolph", 0],
-  [36.55, -94.49, "Noel", 0],
-  [19.43, -99.13, 0, 1],
-  [34.51, -110.08, "Snowflake", 0],
-  [33.63, -112.37, "Surprise", 0],
-  [35.14, -116.10, "Zzyzx", 0],
-  [34.05, -118.24, 0, 1],
-  [45.43, -122.37, "Boring", 0],
-  [69.45, -133.04, "Tuktoyaktuk", 0],
-  [61.22, -149.90, 0, 0],
-  [64.75, -147.35, "North Pole AK", 0],
-  [21.31, -157.86, 0, 1],
-  [-16.50, -151.74, "Bora Bora", 0],
-  [90, 0, "North Pole", 0]
-];
+// Our own route. Rebuild with: node tools/build_route.js (see README)
+// <route>
+let ROUTE = "100028000280001000100827491123631049101526112120671074102325819122291099103024922121921123103824276125311148104523277125181173105322142121071197106021752119911222106820713123221247107519821125341271108319187122571296109019024119751321109818195112531346110617843110441370111317758100541395112117229458071420112816877458141444113616179457531469114315315454761592115115219455771617115815168449991642116615432443081666117315522437951691118115613431211814118815489427371839119615995420351864120416778417261888121117352414021913121917743411101938122618026411251963123418605404261987124119534402982012124919935405802037125620460400982160126420813405092185127121404406922209127922224412362234128622568419692357129422927413612382130222757406982505130922646403392530131722123401472654132421749394682678133221232394172802133920795391932826134720394387352851135420376380502974136220976376112999136920988369763024137721574364393048138421861357213172139221150356913196139920908352883320140721138349513345141521219344143369142221520335273493143022143329253517143722541324743542144522789321133567145223483322523591146023922321623616146724576317623739147524742314163764148225187308643789149025650305733813149726290300953838150526822295653863151326099291993888152025903290573912152825345290923937153525041295363962154324334301403986155023453307814011155823101308984134156522798303734159157322805305224184158022258311874208158822004311244332159521453311344356160320314312974381161119396316794406161818871316824529162618529312914554163317952311374579164117185311204603164816909303644628165616361299334653166315608298424776167116096295884801167816984294584825168617595287604850169318415288164875170118971288474899170919652283385023171620031283765047172420237278485072173120677276995097173921374278395121174621720284145146175422224291435171176122590294515196176922807294405220177623190292505344178423512286755368179123886282355492179924151279875615180724350276735640181424322275805664182224801266625689182925415258065714183725690249435738184425188235605763185225418228285788185924523231905813186723678230615837187423267231615862188222432230465887188921589230965911189720887235405936190519620235535961191219343238295985192018157237376010192717630234196035193516709236836158194216062233036183195016170229166207195715540221626331196514718217726355197213973217426380198013520211706405198714541209196429199515090211396454200315847211796479201016709211166504201817186206116528202518146208586553203318719207216578204019139206286602204820189208396627205520698208516652206321826205276676207022426208116701207823071205996824208523365200626948209323021197906972210122590197906997210821854198987022211622135193417046212322812193097071213123001191327096213823188192377219214623450190207244215322912187017269216122655185517293216821795182167318217621762180157343218320943180877466219121333176397491219822111174887515220622451169927540221422363167637565222122398166617589222922514163907614223622405161767738224422695159187762225123543157637787225924363153807812226624891152217836227425133153737861228125945146967886228925447140877910229625377137427935230425122130107960231225475132657984231924672131988009232724135128588034233423481123538058234222555123988083234921852122238108235721131122148231236420243121348256237219598126348280237919378127768305238718593126228330239417728125738354240217350128268379241018395128478404241719045125648429242519522125608453243220776128378478244021316129818503244722205128648527245523067128698552246223703128818577247024802128308601247725637127858626248526414129028651249227126128468675250028000280008700";
+let NAMES = "|0=North Pole|11=Kiritimati|16=Fiji|20=Hobbiton|25=Wagga Wagga|29=Humpty Doo|59=Batman|65=Rovaniemi|67=Longyearbyen|70=Hell|96=Ouagadougou|97=Timbuktu|101=Valletta|108=Llanfair PG|113=Nuuk|130=Ushuaia|147=Christmas|149=Santa Claus|152=Rudolph|154=Noel|160=Snowflake|161=Surprise|163=Zzyzx|166=Boring|170=Tuktoyaktuk|174=North Pole AK|186=Bora Bora|199=North Pole|";
+// </route>
 
+let REC = 18;            // characters per stop
 let RAD = Math.PI / 180;
-let S = [];         // stop index of each anchor
 let homeKey = "";
 let homeStop = 0;
 
@@ -136,33 +77,27 @@ function between(p, q, t) {
   return [atan2x(z, Math.sqrt(x * x + y * y)) / RAD, atan2x(y, x) / RAD];
 }
 
-// Share the in-between stops by leg length, so long legs get more.
-function buildIndex() {
-  let total = 0;
-  let run = 0;
-  let k;
-  for (k = 1; k < A.length; k++) total += distKm(A[k - 1][0], A[k - 1][1], A[k][0], A[k][1]);
-  let extra = CONFIG.STOPS - A.length;
-  S.push(0);
-  for (k = 1; k < A.length; k++) {
-    run += distKm(A[k - 1][0], A[k - 1][1], A[k][0], A[k][1]);
-    S.push(k + Math.round(run * extra / total));
-  }
+function count() {
+  return ROUTE.length / REC;
 }
-buildIndex();
 
-// Stop i, worked out on demand to save memory.
+function field(i, at, len) {
+  return Number(ROUTE.slice(i * REC + at, i * REC + at + len));
+}
+
+function timeAt(i) {
+  return (field(i, 0, 4) - 1000) * 60000;
+}
+
+function giftsAt(i) {
+  return (field(i, 14, 4) - 1000) * 1000000;
+}
+
 function stopAt(i) {
-  let k = 0;
-  while (k < A.length - 1 && S[k + 1] <= i) k++;
-  if (S[k] === i) return [A[k][0], A[k][1], A[k][2]];
-  let p = between(A[k], A[k + 1], (i - S[k]) / (S[k + 1] - S[k]));
-  let la = p[0] + (rnd(i) - 0.5) * CONFIG.JITTER_DEG;
-  let ln = p[1] + (rnd(i + 1000) - 0.5) * CONFIG.JITTER_DEG;
-  la = Math.max(-89, Math.min(89, la));
-  if (ln > 180) ln -= 360;
-  if (ln < -180) ln += 360;
-  return [la, ln, 0];
+  let k = "|" + i + "=";
+  let a = NAMES.indexOf(k);
+  let name = a < 0 ? 0 : NAMES.slice(a + k.length, NAMES.indexOf("|", a + k.length));
+  return [(field(i, 4, 5) - 10000) / 100 - 90, (field(i, 9, 5) - 10000) / 100 - 180, name];
 }
 
 function findHomeStop(lat, lng) {
@@ -170,7 +105,7 @@ function findHomeStop(lat, lng) {
   if (key === homeKey) return homeStop;
   let best = 1e9;
   // skip both North Pole ends
-  for (let i = 1; i < CONFIG.STOPS - 1; i++) {
+  for (let i = 1; i < count() - 1; i++) {
     let p = stopAt(i);
     let d = distKm(p[0], p[1], lat, lng);
     if (d < best) {
@@ -182,23 +117,30 @@ function findHomeStop(lat, lng) {
   return homeStop;
 }
 
-// Weighted stops visited up to i (big cities count more).
-function weightTo(i) {
-  let w = i;
-  for (let k = 1; k < A.length; k++) {
-    if (A[k][3] && S[k] <= i) w += CONFIG.BIG_WEIGHT - 1;
+// Last stop reached by time t.
+function legAt(t) {
+  let lo = 0;
+  let hi = count() - 1;
+  while (lo < hi) {
+    let mid = Math.floor((lo + hi + 1) / 2);
+    if (timeAt(mid) <= t) lo = mid;
+    else hi = mid - 1;
   }
-  return w;
+  return lo;
+}
+
+function holdMs(i) {
+  if (i === 0 || i >= count() - 1) return 0;
+  return Math.min(CONFIG.DELIVER_MAX_MS, CONFIG.DELIVER_FRACTION * (timeAt(i + 1) - timeAt(i)));
 }
 
 // Keys: s status, la/ln position, n name, i stop, f 0=stopped 1/2=1st/2nd half
 // of a leg, d km to home, v km/h, g gifts, e ms to home (-1 = done)
 function santaState(nowMs, takeoffMs, durationMs, homeLat, homeLng) {
-  let last = CONFIG.STOPS - 1;
-  let slot = durationMs / last;
+  let last = count() - 1;
   let h = findHomeStop(homeLat, homeLng);
   let t = nowMs - takeoffMs;
-  let eta = h * slot - t;
+  let eta = timeAt(h) - t;
   let status = "Grounded";
   let i = 0;
   let fly = 0;
@@ -206,45 +148,48 @@ function santaState(nowMs, takeoffMs, durationMs, homeLat, homeLng) {
   let gifts = 0;
   let pos;
 
-  if (t >= durationMs) {
+  if (t >= durationMs || t >= timeAt(last)) {
     status = "Finished";
     i = last;
     pos = stopAt(last);
-    gifts = CONFIG.GIFTS_TOTAL;
+    gifts = giftsAt(last);
   } else if (t < 0) {
     pos = stopAt(0);
   } else {
-    i = Math.floor(t / slot);
-    let frac = t / slot - i;
-    // no deliveries at the take-off stop
-    let hold = i === 0 ? 0 : CONFIG.DELIVER_FRACTION;
-    let done = hold > 0 ? Math.min(1, frac / hold) : 0;
-    let total = weightTo(last);
-    let before = i > 0 ? weightTo(i - 1) : 0;
-    let mine = weightTo(i) - before;
-    gifts = Math.floor(CONFIG.GIFTS_TOTAL * ((before + mine * done) / total));
+    i = legAt(t);
+    let into = t - timeAt(i);
+    let hold = holdMs(i);
     let from = stopAt(i);
-    if (frac < hold) {
+    if (into < hold) {
       pos = from;
+      let before = giftsAt(i - 1);
+      gifts = Math.floor(before + (giftsAt(i) - before) * into / hold);
       let refuel = 20 + Math.floor(rnd(7) * 100);
       status = (i === refuel && i !== h) ? "Refuelling" : "Delivering";
     } else {
       let to = stopAt(i + 1);
-      let part = (frac - hold) / (1 - hold);
+      let flight = timeAt(i + 1) - timeAt(i) - hold;
+      let part = (into - hold) / flight;
       pos = between(from, to, part);
       pos.push(0);
       fly = part < 0.5 ? 1 : 2;
       status = "Airborne";
-      let hours = slot * (1 - hold) / 3600000;
+      gifts = giftsAt(i);
       let burst = 0.8 + 0.4 * rnd(Math.floor(t / 60000));
-      speed = Math.round(distKm(from[0], from[1], to[0], to[1]) / hours * burst);
+      speed = Math.round(distKm(from[0], from[1], to[0], to[1]) / (flight / 3600000) * burst);
     }
-    if (i === h && frac < hold) status = "Here!";
-    else if (eta > 0 && eta <= CONFIG.NEARBY_MS) status = "Nearby";
+    if (eta > 0 && eta <= CONFIG.NEARBY_MS) status = "Nearby";
+    if (eta <= 0 && -eta < CONFIG.HERE_MS) {
+      status = "Here!";
+      i = h;
+      pos = stopAt(h);
+      fly = 0;
+      speed = 0;
+    }
   }
 
   // eta: counts down, 0 while here, -1 once done
-  if (eta <= 0) eta = (t < h * slot + CONFIG.DELIVER_FRACTION * slot) ? 0 : -1;
+  if (eta <= 0) eta = (-eta < CONFIG.HERE_MS) ? 0 : -1;
 
   return JSON.stringify({
     s: status,
@@ -260,4 +205,4 @@ function santaState(nowMs, takeoffMs, durationMs, homeLat, homeLng) {
   });
 }
 
-console.log("Santa Sim ready:", CONFIG.STOPS, "stops");
+console.log("Santa Sim ready:", count(), "stops");

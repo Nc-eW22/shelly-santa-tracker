@@ -3,7 +3,7 @@
 ![Illustration of Santa's control room](docs/santa-control-room.jpg)
 *Illustration*
 
-A Christmas Eve tracker that runs on a Shelly Pill. Two Shelly scripts show where Santa is, how far away, when they reach you, the weather where they are and a joke, as nine virtual components in the Shelly app and web UI. **Santa's position is simulated**: it is computed on the device and is not Google's live route.
+A Christmas Eve tracker that runs on a Shelly Pill. Two Shelly scripts show where Santa is, how far away, when they reach you, the weather where they are and a joke, as nine virtual components in the Shelly app and web UI. **Santa's position is simulated** on the device, along our own route of cities and fun places. It is not Google's live route.
 
 Status: demo. Tested on a PC with a mocked Shelly, and started on a Pill (firmware 2.2.0) before take-off. A full flight has not been watched on the device.
 
@@ -48,13 +48,14 @@ The first starts it, the second goes back to real time. It needs `TEST_MODE: tru
 `TEST_MODE: true` refreshes every 20 s, fetches weather every 60 s and a joke every refresh. With `TEST_SPEED: 1` you see the real countdown. Set `TEST_SPEED: 60` to play the whole flight in about 25 minutes, starting 30 flight-minutes before take-off.
 
 ### Icons
-Each component except `Status` gets an icon from [icons/](icons/), set by the Display when it starts. Set `ICONS: false` and restart the script to remove them.
+Each component gets an icon from [icons/](icons/), set by the Display when it starts. Set `ICONS: false` and restart the script to remove them.
 
 ## Pill quirks worth knowing
 Found on a Pill with firmware 2.2.0:
 - A component's `meta` must be under 512 bytes, and `setConfig` from a script fails silently. Seven image links do not fit, so `Status` has emoji titles and no images.
 - `@meta` is cut off after about 1 KB, silently: later components are never created. So `@meta` holds only names and types.
 - `Math.sin` and `Math.cos` return badly wrong values for negative angles.
+- `Number("0737")` is read as octal (479).
 - There is no `Math.atan2`, and `Math.atan` and `Math.asin` are inaccurate near 1.
 
 The Sim wraps or replaces all of these.
@@ -74,6 +75,11 @@ The Sim wraps or replaces all of these.
 | Data | `Synced 05:52` or `Offline, last 14:03` |
 
 `Status` is an enum, so you can attach a webhook to its `enum.change` event, for example when it becomes `Nearby`.
+
+## Route
+The stops live in a compact table inside `santa_sim.js`, built by `node tools/build_route.js`.
+
+If you would like your own Pill to keep time with Google's Santa Tracker, run `node tools/build_route.js google` and paste in `private/santa_sim_google.js` instead. That table comes from Google's route, so it is git-ignored: keep it to yourself.
 
 ## Develop
 ```
