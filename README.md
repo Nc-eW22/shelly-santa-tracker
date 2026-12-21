@@ -3,7 +3,7 @@
 ![Illustration of Santa's control room](docs/santa-control-room.jpg)
 *Illustration*
 
-A Christmas Eve tracker that runs on a Shelly Pill. Two Shelly scripts show where Santa is, how far away, when they reach you, the weather where they are and a joke, as nine virtual components in the Shelly app and web UI. **Santa's position is simulated** on the device, along our own route of cities and fun places. It is not Google's live route.
+A Christmas Eve tracker that runs on a Shelly Pill. Two Shelly scripts show where Santa is, how far away, when they reach you, the weather where they are and a joke, as nine virtual components in the Shelly app and web UI. **Santa's position is simulated** on the device; it is not live tracking. The stops, their times and the gift totals come from the route published by [Google Santa Tracker](https://santatracker.google.com/) (every second stop), with our own funny places added.
 
 Status: demo. Tested on a PC with a mocked Shelly, and started on a Pill (firmware 2.2.0) before take-off. A full flight has not been watched on the device.
 
@@ -77,9 +77,10 @@ The Sim wraps or replaces all of these.
 `Status` is an enum, so you can attach a webhook to its `enum.change` event, for example when it becomes `Nearby`.
 
 ## Route
-The stops live in a compact table inside `santa_sim.js`, built by `node tools/build_route.js`.
+The stops live in a compact table inside `santa_sim.js`. The shipped table is based on Google's route.
 
-If you would like your own Pill to keep time with Google's Santa Tracker, run `node tools/build_route.js google` and paste in `private/santa_sim_google.js` instead. That table comes from Google's route, so it is git-ignored: keep it to yourself.
+- `node tools/build_route.js google` builds a fresh copy in `private/` (git-ignored).
+- `node tools/build_route.js` replaces the table in `santa_sim.js` with our own route, which uses no Google data.
 
 ## Develop
 ```
@@ -96,4 +97,4 @@ Plays a full flight and checks offline, captive-portal, hung-call and missing-Si
 Not affiliated with any of them, or with Shelly.
 
 ## Licence
-[MIT](LICENSE)
+The code is [MIT](LICENSE). The route data taken from Google Santa Tracker is not ours and is not covered by that licence. Not affiliated with or endorsed by Google.
